@@ -38,8 +38,19 @@ class ChromaClient:
             raise
 
     def get_or_create_collection(self, collection_name: str):
-        """Retrieves an existing collection or creates a new one."""
-        return self.client.get_or_create_collection(name=collection_name)
+        """Retrieves an existing collection or creates a new one.
+
+        Chroma refuses the slower one of two calls that create the same
+        collection at the same moment; the collection is there by then.
+        """
+        try:
+            return self.client.get_or_create_collection(name=collection_name)
+        # Chroma's client raises a plain Exception with the text of the server.
+        except Exception as refused:  # noqa: BLE001
+            try:
+                return self.client.get_collection(name=collection_name)
+            except Exception:  # noqa: BLE001
+                raise refused from None
 
     def add_documents(
         self,

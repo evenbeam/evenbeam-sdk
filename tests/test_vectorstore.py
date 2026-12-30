@@ -33,6 +33,25 @@ def test_get_or_create_collection(mock_chroma_client):
     )
 
 
+def test_a_collection_that_another_call_just_made_is_used(mock_chroma_client):
+    """Chroma refuses the slower of two calls that create one collection."""
+    http = mock_chroma_client.client
+    http.get_or_create_collection.side_effect = Exception("already exists")
+
+    found = mock_chroma_client.get_or_create_collection("kb")
+
+    assert found == http.get_collection.return_value
+
+
+def test_a_real_failure_keeps_its_reason(mock_chroma_client):
+    http = mock_chroma_client.client
+    http.get_or_create_collection.side_effect = Exception("no connection")
+    http.get_collection.side_effect = Exception("not found")
+
+    with pytest.raises(Exception, match="no connection"):
+        mock_chroma_client.get_or_create_collection("kb")
+
+
 def test_add_documents(mock_chroma_client):
     """Test adding documents to a collection with auto-generated IDs."""
     mock_collection = MagicMock()
