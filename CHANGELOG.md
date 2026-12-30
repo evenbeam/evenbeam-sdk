@@ -14,6 +14,9 @@
 - `contains` and `label_set` read whole words and refuse an answer that names two results. An empty expected answer is an error of the question.
 - A regular expression has a time limit (new dependency `regex`).
 
+### Fixed
+- Two calls that create the same Chroma collection at the same moment both get it.
+
 ## 1.0.0 (2026-12-22)
 
 ### Changed
