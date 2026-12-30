@@ -1,6 +1,6 @@
 [project]
 name = "evenbeam-sdk"
-version = "1.0.0"
+version = "1.1.0"
 description = "Evenbeam SDK: the shared Python library of the Evenbeam labs (model clients, evaluation, statistics, metrics)."
 license = "Apache-2.0"
 requires-python = ">=3.11"
@@ -25,7 +25,9 @@ dependencies = [
   "tqdm",
   "pyarrow",
   "prometheus-fastapi-instrumentator>=7.0.0",
-  "scipy>=1.11"
+  "scipy>=1.11",
+  # Patterns with a time limit, which the re module does not have.
+  "regex>=2024.4"
 ]
 
 [project.optional-dependencies]

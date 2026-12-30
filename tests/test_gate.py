@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 
 from evenbeam_sdk.stats.gate_models import Verdict
@@ -19,8 +20,11 @@ def test_percentile_interpolates():
 
 
 def test_rate_uses_lower_wilson_bound(gate):
-    # 29/30 = 0.967, but the lower 95% bound is about 0.83.
-    assert gate.rate("schema", 29, 30, min_ci_lower=0.9).verdict is Verdict.FAIL
+    # 29/30 = 0.967, but the lower 95% bound is about 0.83: good, not proven.
+    unsure = gate.rate("schema", 29, 30, min_ci_lower=0.9)
+    assert unsure.verdict is Verdict.NOT_ENOUGH_DATA
+    assert unsure.details["n_needed"] > 30
+    assert gate.rate("schema", 26, 30, min_ci_lower=0.9).verdict is Verdict.FAIL
     assert gate.rate("schema", 199, 200, min_ci_lower=0.95).verdict is Verdict.PASS
 
 
@@ -35,6 +39,25 @@ def test_latency_p95(gate):
     assert gate.latency("lat", slow_tail, p95_max_s=2.0).verdict is Verdict.FAIL
     assert gate.latency("lat", [0.5] * 100, p95_max_s=2.0).verdict is Verdict.PASS
     assert gate.latency("lat", [0.5] * 5, 2.0).verdict is Verdict.NOT_ENOUGH_DATA
+
+
+def test_latency_needs_59_calls_to_prove_p95(gate):
+    # 0.95 ** 59 < 0.05 <= 0.95 ** 58: the largest of 59 values is a bound.
+    assert Percentiles.needed_n(95) == 59
+    assert Percentiles.upper_bound([1.0] * 58, 95) is None
+    assert Percentiles.upper_bound(list(range(59)), 95) == 58
+    few = gate.latency("lat", [0.5] * 58, 2.0)
+    assert few.verdict is Verdict.NOT_ENOUGH_DATA
+    assert few.details["n_needed"] == 59
+    assert gate.latency("lat", [0.5] * 59, 2.0).verdict is Verdict.PASS
+
+
+def test_the_bound_of_p95_covers_the_true_value():
+    """At least 95 of 100 samples have a bound over the true p95."""
+    draws = np.random.default_rng(7).lognormal(size=(4000, 100))
+    true_p95 = float(np.exp(1.6448536))
+    bounds = [Percentiles.upper_bound(list(row), 95) for row in draws]
+    assert np.mean([bound >= true_p95 for bound in bounds]) >= 0.945
 
 
 def test_candidate_worse_than_the_margin_fails(gate):
@@ -57,12 +80,12 @@ def test_candidate_better_passes(gate):
 
 
 def test_equal_versions_need_enough_items(gate):
-    # 40 equal pairs cannot show "at most 5 points worse" at 95 %.
+    # 40 equal pairs cannot show "at most 5 points worse" at 97.5 %.
     (small,) = gate.non_inferiority({"a": [True] * 40}, {"a": [True] * 40})
     assert small.verdict is Verdict.NOT_ENOUGH_DATA
-    # z^2 (1 - margin) / margin with z = 1.645: about 52 items.
-    assert small.details["n_needed"] == 52
-    (large,) = gate.non_inferiority({"a": [True] * 60}, {"a": [True] * 60})
+    # z^2 (1 - margin) / margin with z = 1.96: about 73 items.
+    assert small.details["n_needed"] == 73
+    (large,) = gate.non_inferiority({"a": [True] * 73}, {"a": [True] * 73})
     assert large.verdict is Verdict.PASS
 
 

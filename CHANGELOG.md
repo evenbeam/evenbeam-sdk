@@ -1,5 +1,19 @@
 # Changelog
 
+## 1.1.0
+
+### Added
+- `observability/usage.py`: how many model calls and tokens a request of a lab used. The answer has them in its headers.
+- `observability/failures.py`: one sentence for a person in place of the text of an exception.
+- The one-sided upper confidence bound of a percentile (Conover 1999), and the sample size that it needs.
+
+### Changed
+- The paired interval has the continuity correction of method 10 (Newcombe 1998). A test compares it with a published example.
+- The comparison with the baseline uses a one-sided error level of 2.5%, like the rates (before: 5%). Two perfect versions need 73 questions (before: 52).
+- A rate check has three results: PASS, FAIL and NOT_ENOUGH_DATA with `n_needed`.
+- `contains` and `label_set` read whole words and refuse an answer that names two results. An empty expected answer is an error of the question.
+- A regular expression has a time limit (new dependency `regex`).
+
 ## 1.0.0 (2026-12-22)
 
 ### Changed

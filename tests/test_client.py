@@ -130,8 +130,8 @@ def test_langchain_kwargs(monkeypatch):
     from evenbeam_sdk.config.settings import settings
 
     monkeypatch.setattr(settings, "LLM_API_KEY", "")
-    assert GatewayAuth.langchain_ollama_kwargs() == {}
+    assert "client_kwargs" not in GatewayAuth.langchain_ollama_kwargs()
     monkeypatch.setattr(settings, "LLM_API_KEY", "k")
-    assert GatewayAuth.langchain_ollama_kwargs() == {
-        "client_kwargs": {"headers": {"Authorization": "Bearer k"}}
+    assert GatewayAuth.langchain_ollama_kwargs()["client_kwargs"] == {
+        "headers": {"Authorization": "Bearer k"}
     }

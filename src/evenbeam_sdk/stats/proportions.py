@@ -40,11 +40,25 @@ class WilsonScore:
 
         return WilsonInterval(
             proportion=p_hat,
-            lower=max(0.0, (center - spread) / denominator),
-            upper=min(1.0, (center + spread) / denominator),
+            # The rate is always inside, also after the rounding of a float.
+            lower=max(0.0, min(p_hat, (center - spread) / denominator)),
+            upper=min(1.0, max(p_hat, (center + spread) / denominator)),
             confidence=confidence,
             n=total,
         )
+
+    @classmethod
+    def needed_n(
+        cls, proportion: float, threshold: float, confidence: float = 0.95
+    ) -> int | None:
+        """About how many samples put the lower bound at ``threshold`` when the
+        observed rate stays. None when the rate is not above the threshold."""
+        if proportion <= threshold:
+            return None
+        z = norm.ppf(1 - (1 - confidence) / 2)
+        # The lower bound equals the threshold where the score test does.
+        spread = threshold * (1 - threshold)
+        return math.ceil(z * z * spread / (proportion - threshold) ** 2)
 
     @classmethod
     def format(cls, successes: int, total: int, confidence: float = 0.95) -> str:

@@ -3,6 +3,7 @@
 from typing import Any
 
 from evenbeam_sdk.config.settings import settings
+from evenbeam_sdk.observability.usage import LangChainMeter
 
 
 class GatewayAuth:
@@ -27,4 +28,7 @@ class GatewayAuth:
         Usage: ``ChatOllama(model=..., base_url=..., **GatewayAuth.langchain_ollama_kwargs())``.
         """
         headers = cls.headers()
-        return {"client_kwargs": {"headers": headers}} if headers else {}
+        kwargs: dict[str, Any] = {"callbacks": LangChainMeter.callbacks()}
+        if headers:
+            kwargs["client_kwargs"] = {"headers": headers}
+        return kwargs

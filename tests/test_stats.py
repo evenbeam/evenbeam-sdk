@@ -158,6 +158,12 @@ class TestPairedDifference:
         assert interval.difference == pytest.approx(-4 / 50)
         assert -1 <= interval.lower < interval.difference < interval.upper <= 1
 
+    def test_a_published_example_gives_the_published_interval(self):
+        """Airway reactivity of 21 children (Fagerland, Lydersen, Laake (2014),
+        Statistics in Medicine 33, 2850-2875): -0.507 to -0.026."""
+        lower, upper = PairedDifference.bounds(1, 1, 7, 12, 0.95)
+        assert (round(lower, 3), round(upper, 3)) == (-0.507, -0.026)
+
     def test_interval_covers_the_true_difference(self):
         # Simulated pairs: P(baseline) = 0.8, P(candidate) = 0.75.
         rng = random.Random(1)
@@ -171,7 +177,8 @@ class TestPairedDifference:
                 candidate.append(cand)
             interval = PairedDifference.interval(baseline, candidate)
             hits += interval.lower <= -0.05 <= interval.upper
-        assert 0.93 <= hits / 1000 <= 0.97
+        # Method 10 is a little wider than 95 %, never narrower by much.
+        assert 0.94 <= hits / 1000 <= 0.985
 
     def test_needed_n_is_none_when_worse_than_the_margin(self):
         interval = PairedDifference.interval([True] * 40, [False] * 10 + [True] * 30)

@@ -150,6 +150,9 @@ class PairedDifference:
         )
         if denominator <= 0:
             return 0.0
-        return (both * neither - candidate_only * baseline_only) / math.sqrt(
-            denominator
-        )
+        numerator = both * neither - candidate_only * baseline_only
+        if numerator > 0:
+            # The continuity correction of method 10; method 8 is without it.
+            total = both + candidate_only + baseline_only + neither
+            numerator = max(numerator - total / 2, 0.0)
+        return numerator / math.sqrt(denominator)
