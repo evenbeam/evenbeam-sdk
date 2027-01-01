@@ -3,6 +3,7 @@ import time
 
 from evenbeam_sdk.client.ollama_client import OllamaClient
 from evenbeam_sdk.config.settings import settings
+from evenbeam_sdk.untrusted import UntrustedText
 
 from .models import JudgeUsage
 
@@ -35,12 +36,25 @@ class LLMEvaluator:
             self.usage.completion_tokens += tokens.completion_tokens or 0
         return text
 
+    @staticmethod
+    def _prompt(task: str, **texts: str) -> str:
+        blocks = "\n\n".join(
+            UntrustedText.block(label, text) for label, text in texts.items()
+        )
+        return (
+            f"You are an expert MLOps auditor. {task}\n{UntrustedText.RULE}\n\n"
+            f"{blocks}\n\n"
+            "Respond STRICTLY in this JSON format, without any other sentence:\n"
+            '{"reasoning": "a brief explanation", "score": 0.0 to 1.0}'
+        )
+
     def _parse_score(self, response_text: str) -> float:
         """Extracts a numeric score between 0.0 and 1.0 from the judge's text output."""
         try:
-            match = re.search(r'"score"\s*:\s*([0-1](?:\.\d+)?)', response_text)
-            if match:
-                return float(match.group(1))
+            scores = re.findall(r'"score"\s*:\s*([0-1](?:\.\d+)?)', response_text)
+            if scores:
+                # The last one: the judge can quote a score of the answer.
+                return float(scores[-1])
             numbers = re.findall(r"0\.\d+|1\.0|0", response_text)
             if numbers:
                 return min(max(float(numbers[0]), 0.0), 1.0)
@@ -52,35 +66,21 @@ class LLMEvaluator:
 
     def evaluate_faithfulness(self, context: str, response: str) -> float:
         """Evaluates if the response is grounded strictly within the provided context."""
-        prompt = f"""
-        You are an expert MLOps Auditor. Your task is to evaluate if the given ANSWER is fully grounded in the provided CONTEXT.
-        Analyze if there are any contradictions or hallucinations.
-
-        CONTEXT: {context}
-        ANSWER: {response}
-
-        Respond STRICTLY in the following JSON format without any extra sentences:
-        {{
-            "reasoning": "Brief explanation of your analysis",
-            "score": 0.0 to 1.0
-        }}
-        """
+        prompt = self._prompt(
+            "Evaluate if the answer is fully grounded in the context. Look for "
+            "contradictions and invented facts.",
+            context=context,
+            answer=response,
+        )
         judge_response = self._judge(prompt)
         return self._parse_score(judge_response)
 
     def evaluate_relevance(self, query: str, response: str) -> float:
         """Evaluates if the response directly addresses the user's query."""
-        prompt = f"""
-        You are an expert MLOps Auditor. Your task is to evaluate if the given ANSWER directly and effectively addresses the user QUERY.
-        
-        QUERY: {query}
-        ANSWER: {response}
-
-        Respond STRICTLY in the following JSON format without any extra sentences:
-        {{
-            "reasoning": "Brief explanation of your analysis",
-            "score": 0.0 to 1.0
-        }}
-        """
+        prompt = self._prompt(
+            "Evaluate if the answer directly and effectively addresses the query.",
+            query=query,
+            answer=response,
+        )
         judge_response = self._judge(prompt)
         return self._parse_score(judge_response)

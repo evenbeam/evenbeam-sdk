@@ -18,6 +18,7 @@
 - Two calls that create the same Chroma collection at the same moment both get it.
 
 ### Security
+- Judge prompts mark every text from outside as data, and no text can leave its marks. `python -m evenbeam_sdk.eval.attack_check <model>` shows if a judge follows instructions in an answer.
 - `evenbeam_sdk.limits`: the largest texts and lists that a lab takes.
 - The access log has the path of a request and not its query.
 - Current packages: `mlflow-skinny` 3.19 (the client alone) and `langchain-core` 1.x. `langchain`, `langgraph`, `pandas`, `pyarrow` and `tqdm` are out: nothing used them.
