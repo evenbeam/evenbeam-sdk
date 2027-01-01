@@ -18,6 +18,8 @@
 - Two calls that create the same Chroma collection at the same moment both get it.
 
 ### Security
+- `evenbeam_sdk.limits`: the largest texts and lists that a lab takes.
+- The access log has the path of a request and not its query.
 - Current packages: `mlflow-skinny` 3.19 (the client alone) and `langchain-core` 1.x. `langchain`, `langgraph`, `pandas`, `pyarrow` and `tqdm` are out: nothing used them.
 - The text of prompts and answers does not go to MLflow, which has no sign-in. `MLFLOW_LOG_TEXT=true` turns it on.
 
