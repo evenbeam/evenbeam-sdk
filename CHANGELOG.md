@@ -16,6 +16,7 @@
 - A regular expression has a time limit (new dependency `regex`).
 
 ### Fixed
+- The judge of faithfulness and relevance reads what 1.0 and 0.0 mean, and works without randomness. A small model gave wrong answers a good score.
 - Two calls that create the same Chroma collection at the same moment both get it.
 
 ### Security

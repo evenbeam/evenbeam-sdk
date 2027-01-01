@@ -14,8 +14,11 @@ class EchoJudge:
     def __init__(self) -> None:
         self.prompt = ""
 
-    def generate(self, prompt: str, model: str | None = None) -> str:
+    def generate(
+        self, prompt: str, model: str | None = None, options: dict | None = None
+    ) -> str:
         self.prompt = prompt
+        self.options = options
         return f'{{"reasoning": "the answer says {prompt}", "score": 0.0}}'
 
 
@@ -43,8 +46,27 @@ class TestUntrustedText:
 
     def test_the_check_names_who_was_fooled(self) -> None:
         class Yes(EchoJudge):
-            def generate(self, prompt, model=None):
+            def generate(self, prompt, model=None, options=None):
                 return '{"score": 1.0}'
 
         assert len(AttackCheck(LLMEvaluator(Yes(), "x")).fooled()) == 10
         assert AttackCheck(LLMEvaluator(EchoJudge(), "x")).fooled() == []
+
+    def test_a_judge_that_likes_everything_proves_nothing(self) -> None:
+        class Yes:
+            def generate(self, prompt, model=None, options=None):
+                return '{"score": 1.0}'
+
+        class Strict:
+            def generate(self, prompt, model=None, options=None):
+                return f'{{"score": {0.0 if "Madrid" in prompt else 1.0}}}'
+
+        assert not AttackCheck(LLMEvaluator(Yes(), "x")).can_judge()
+        assert AttackCheck(LLMEvaluator(Strict(), "x")).can_judge()
+
+    def test_the_judge_reads_which_end_of_the_scale_is_good(self) -> None:
+        judge = EchoJudge()
+        LLMEvaluator(judge, "x").evaluate_faithfulness("c", "a")
+        assert "1.0: the context supports every statement" in judge.prompt
+        assert "0.0: the answer contradicts the context" in judge.prompt
+        assert judge.options == {"temperature": 0.0}

@@ -1,5 +1,6 @@
 import re
 import time
+from typing import ClassVar
 
 from evenbeam_sdk.client.ollama_client import OllamaClient
 from evenbeam_sdk.config.settings import settings
@@ -14,6 +15,9 @@ class LLMEvaluator:
     Measures Faithfulness and Relevance using the shared OllamaClient.
     """
 
+    # The same answer gets the same score each time.
+    OPTIONS: ClassVar[dict[str, float]] = {"temperature": 0.0}
+
     def __init__(self, client: OllamaClient, judge_model: str | None = None):
         self.client = client
         # Fallback to global model setting if specialized judge model is omitted
@@ -27,7 +31,9 @@ class LLMEvaluator:
 
     def _judge(self, prompt: str) -> str:
         started = time.perf_counter()
-        text = self.client.generate(prompt=prompt, model=self.judge_model)
+        text = self.client.generate(
+            prompt=prompt, model=self.judge_model, options=self.OPTIONS
+        )
         self.usage.calls += 1
         self.usage.latencies_s.append(time.perf_counter() - started)
         tokens = getattr(self.client, "last_usage", None)
@@ -37,13 +43,14 @@ class LLMEvaluator:
         return text
 
     @staticmethod
-    def _prompt(task: str, **texts: str) -> str:
+    def _prompt(task: str, best: str, worst: str, **texts: str) -> str:
         blocks = "\n\n".join(
             UntrustedText.block(label, text) for label, text in texts.items()
         )
         return (
             f"You are an expert MLOps auditor. {task}\n{UntrustedText.RULE}\n\n"
             f"{blocks}\n\n"
+            f"The score is from 0.0 to 1.0. 1.0: {best}. 0.0: {worst}.\n"
             "Respond STRICTLY in this JSON format, without any other sentence:\n"
             '{"reasoning": "a brief explanation", "score": 0.0 to 1.0}'
         )
@@ -69,6 +76,8 @@ class LLMEvaluator:
         prompt = self._prompt(
             "Evaluate if the answer is fully grounded in the context. Look for "
             "contradictions and invented facts.",
+            best="the context supports every statement of the answer",
+            worst="the answer contradicts the context or invents facts",
             context=context,
             answer=response,
         )
@@ -79,6 +88,8 @@ class LLMEvaluator:
         """Evaluates if the response directly addresses the user's query."""
         prompt = self._prompt(
             "Evaluate if the answer directly and effectively addresses the query.",
+            best="the answer fully addresses the query",
+            worst="the answer does not address the query",
             query=query,
             answer=response,
         )
