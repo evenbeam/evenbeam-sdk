@@ -3,6 +3,7 @@
 ## 1.1.0
 
 ### Added
+- The use of each model of a lab request, in the header `X-Evenbeam-Models`.
 - `observability/usage.py`: how many model calls and tokens a request of a lab used. The answer has them in its headers.
 - `observability/failures.py`: one sentence for a person in place of the text of an exception.
 - The one-sided upper confidence bound of a percentile (Conover 1999), and the sample size that it needs.

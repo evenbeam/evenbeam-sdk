@@ -79,6 +79,7 @@ class OpenAIClient(BaseLLMClient):
         CallMeter.add(
             self.last_usage.get("prompt_tokens"),
             self.last_usage.get("completion_tokens"),
+            payload["model"],
         )
         return (data["choices"][0].get("message") or {}).get("content") or ""
 

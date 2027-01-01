@@ -1,8 +1,9 @@
 """The largest requests of the labs."""
 
 import pytest
-from evenbeam_sdk.limits import Models, Name, Text, WorkLimit
 from pydantic import TypeAdapter, ValidationError
+
+from evenbeam_sdk.limits import Models, Name, Text, WorkLimit
 
 
 class TestLimits:
