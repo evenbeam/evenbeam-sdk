@@ -13,6 +13,9 @@ def _configure_env():
     """
     os.environ["ANONYMIZED_TELEMETRY"] = "false"
     os.environ["MLFLOW_AUTOLOGGING_DISABLE"] = "true"
+    # A lab without an MLflow server writes its runs to a folder. MLflow 3
+    # refuses a folder without this.
+    os.environ.setdefault("MLFLOW_ALLOW_FILE_STORE", "true")
     # No usage data leaves the host by default (local-only deployments).
     os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")
     os.environ.setdefault("POSTHOG_DISABLED", "1")
@@ -40,6 +43,7 @@ class Settings(BaseModel):
 
     # MLflow
     MLFLOW_TRACKING_URI: str = os.getenv("MLFLOW_TRACKING_URI", "http://localhost:5000")
+    MLFLOW_LOG_TEXT: bool = os.getenv("MLFLOW_LOG_TEXT", "").lower() == "true"
     MLFLOW_DEFAULT_EXPERIMENT: str = os.getenv(
         "MLFLOW_DEFAULT_EXPERIMENT", "evenbeam_labs"
     )

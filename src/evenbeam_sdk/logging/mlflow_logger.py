@@ -9,7 +9,9 @@ from evenbeam_sdk.config.settings import settings
 class MLflowLogger:
     """
     Standardized MLflow tracking for LLM interactions.
-    Logs prompts, responses, model hyperparameters, and latency.
+    Logs the model, its parameters, the sizes and the latency. The text of a
+    prompt or an answer can be personal data and MLflow has no sign-in, so the
+    text goes there only with MLFLOW_LOG_TEXT=true.
     """
 
     def __init__(
@@ -56,8 +58,12 @@ class MLflowLogger:
             mlflow.log_param("model_name", model_name)
             if config:
                 mlflow.log_params(config)
-            mlflow.log_text(prompt, "prompt.txt")
-            mlflow.log_text(response, "response.txt")
+            mlflow.log_metrics(
+                {"prompt_chars": len(prompt), "response_chars": len(response)}
+            )
+            if settings.MLFLOW_LOG_TEXT:
+                mlflow.log_text(prompt, "prompt.txt")
+                mlflow.log_text(response, "response.txt")
             if self.start_time:
                 latency = time.time() - self.start_time
                 mlflow.log_metric("latency_seconds", latency)

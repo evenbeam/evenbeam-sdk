@@ -17,6 +17,11 @@
 ### Fixed
 - Two calls that create the same Chroma collection at the same moment both get it.
 
+### Security
+- Current packages: `mlflow-skinny` 3.19 (the client alone) and `langchain-core` 1.x. `langchain`, `langgraph`, `pandas`, `pyarrow` and `tqdm` are out: nothing used them.
+- The text of prompts and answers does not go to MLflow, which has no sign-in. `MLFLOW_LOG_TEXT=true` turns it on.
+
+
 ## 1.0.0 (2026-12-22)
 
 ### Changed
