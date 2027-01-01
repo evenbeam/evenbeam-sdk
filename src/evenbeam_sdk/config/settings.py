@@ -20,6 +20,8 @@ def _configure_env():
     os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "YES")
     os.environ.setdefault("POSTHOG_DISABLED", "1")
     os.environ.setdefault("DO_NOT_TRACK", "1")
+    # onnxruntime (the local embedding model of ChromaDB).
+    os.environ.setdefault("ORT_DISABLE_TELEMETRY", "1")
 
 
 # Configure the environment before the settings object is created.
