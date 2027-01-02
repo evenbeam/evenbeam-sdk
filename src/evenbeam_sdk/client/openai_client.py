@@ -11,6 +11,7 @@ from typing import Any
 import requests
 
 from evenbeam_sdk.config.settings import settings
+from evenbeam_sdk.observability.usage import CallMeter
 
 from .auth import GatewayAuth
 from .base import BaseLLMClient
@@ -75,6 +76,11 @@ class OpenAIClient(BaseLLMClient):
         response.raise_for_status()
         data = response.json()
         self.last_usage = data.get("usage") or {}
+        CallMeter.add(
+            self.last_usage.get("prompt_tokens"),
+            self.last_usage.get("completion_tokens"),
+            payload["model"],
+        )
         return (data["choices"][0].get("message") or {}).get("content") or ""
 
     def generate(

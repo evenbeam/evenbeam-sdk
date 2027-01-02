@@ -1,8 +1,8 @@
 """Config of the answer scorers."""
 
-import re
 from typing import Literal
 
+import regex
 from pydantic import BaseModel, model_validator
 
 ScorerName = Literal["contains", "exact", "label_set", "regex", "json_field"]
@@ -11,15 +11,18 @@ ScorerName = Literal["contains", "exact", "label_set", "regex", "json_field"]
 class ScorerConfig(BaseModel):
     """Scorer choice and its options.
 
-    - ``contains``: the expected output occurs in the answer (case-insensitive).
-    - ``exact``: the answer equals the expected output after trimming
-      whitespace (case-insensitive).
+    Texts compare as words (``AnswerText``): without case and punctuation,
+    and numbers by value.
+
+    - ``contains``: the expected output occurs in the answer as whole words.
+      It does not see a wrong answer that also names the right one.
+    - ``exact``: the answer equals the expected output.
     - ``label_set``: the expected label occurs in the answer and no other
-      label from ``labels`` occurs (case-insensitive, whole words).
+      label from ``labels`` occurs.
     - ``regex``: ``pattern`` matches the answer. If ``pattern`` is empty,
       the expected output is used as the pattern.
     - ``json_field``: the answer holds a JSON object and ``field`` equals
-      the expected output (compared as trimmed, case-insensitive strings).
+      the expected output.
     """
 
     name: ScorerName = "contains"
@@ -35,7 +38,7 @@ class ScorerConfig(BaseModel):
             raise ValueError("scorer 'json_field' needs 'field'")
         if self.name == "regex" and self.pattern:
             try:
-                re.compile(self.pattern)
-            except re.error as error:
+                regex.compile(self.pattern)
+            except regex.error as error:
                 raise ValueError(f"invalid regex pattern: {error}") from error
         return self

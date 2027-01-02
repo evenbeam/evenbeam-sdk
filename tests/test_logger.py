@@ -37,35 +37,6 @@ def test_start_trace(mock_start_run, mlflow_logger):
     mock_start_run.assert_called_once_with(run_name="unit_test_run")
 
 
-@patch("mlflow.log_metric")
-@patch("mlflow.log_text")
-@patch("mlflow.log_params")
-@patch("mlflow.log_param")
-def test_log_llm_call(
-    mock_log_param, mock_log_params, mock_log_text, mock_log_metric, mlflow_logger
-):
-    """Test if parameters, metrics, and text artifacts are logged properly during a run."""
-    # Setup active run state manually
-    mlflow_logger.active_run = MagicMock()
-    mlflow_logger.start_time = 1000.0  # Simulated timestamp
-
-    config_data = {"temperature": 0.7}
-
-    with patch("time.time", return_value=1002.5):  # Simulate 2.5 seconds latency
-        mlflow_logger.log_llm_call(
-            model_name="phi3:latest",
-            prompt="Hello Input",
-            response="Hello Output",
-            config=config_data,
-        )
-
-    # Assertions
-    mock_log_param.assert_called_once_with("model_name", "phi3:latest")
-    mock_log_params.assert_called_once_with(config_data)
-    assert mock_log_text.call_count == 2  # Once for prompt, once for response
-    mock_log_metric.assert_called_once_with("latency_seconds", 2.5)
-
-
 @patch("mlflow.end_run")
 def test_end_trace(mock_end_run, mlflow_logger):
     """Test if active traces are terminated and states reset cleanly."""

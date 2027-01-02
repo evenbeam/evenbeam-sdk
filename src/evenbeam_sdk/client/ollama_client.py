@@ -3,6 +3,7 @@ from typing import Any
 import requests
 
 from evenbeam_sdk.config.settings import settings
+from evenbeam_sdk.observability.usage import CallMeter
 
 from .auth import GatewayAuth
 from .base import BaseLLMClient
@@ -112,6 +113,9 @@ class OllamaClient(BaseLLMClient):
                 prompt_tokens=body.get("prompt_eval_count"),
                 completion_tokens=body.get("eval_count"),
             )
+            CallMeter.add(
+                body.get("prompt_eval_count"), body.get("eval_count"), target_model
+            )
             return body.get("response", "")
         except requests.exceptions.RequestException as e:
             print(f"[OllamaClient Error] Generation failed: {e}")
@@ -144,7 +148,13 @@ class OllamaClient(BaseLLMClient):
                 timeout=self.timeout,
             )
             response.raise_for_status()
-            return response.json().get("message", {}).get("content", "")
+            body = response.json()
+            CallMeter.add(
+                body.get("prompt_eval_count"),
+                body.get("eval_count"),
+                payload["model"],
+            )
+            return body.get("message", {}).get("content", "")
         except requests.exceptions.RequestException as e:
             print(f"[OllamaClient Error] Chat execution failed: {e}")
             raise

@@ -13,8 +13,6 @@ _Formerly LLMOps Studio._
 
 **The shared Python package of the Evenbeam labs and studio-core: model clients, release-gate statistics, scorers, the LLM judge and metrics.**
 
-> This README uses ASD-STE100 Simplified Technical English.
-
 ## Contents
 
 - [Modules](#modules)
@@ -24,6 +22,7 @@ _Formerly LLMOps Studio._
 - [Configuration](#configuration)
 - [Tests](#tests)
 - [License](#license)
+- [Trademarks](#trademarks)
 
 The changes of each release are in [CHANGELOG.md](CHANGELOG.md).
 
@@ -93,3 +92,7 @@ The tests use mocks. They need no Ollama, no ChromaDB, no MLflow and no GPU.
 ## License
 
 Evenbeam is licensed under the Apache License 2.0. Versions released before 2026-12-21 were published under the MIT License. See [LICENSE](LICENSE) and [NOTICE](NOTICE).
+
+## Trademarks
+
+The Evenbeam name and logo are not licensed under Apache 2.0 and may not be used to endorse or name derived products without permission.
